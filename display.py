@@ -12,6 +12,16 @@ MOVE_DELAY = 160  # ms between snake steps (same as baseSpeed in Display.java)
 # Custom event the timer sends each time the snake should take a step
 MOVE_EVENT = pygame.USEREVENT + 1
 
+# Drawing offsets in pixels, measured from a tile's top-left corner
+GLOW_PAD = 3      # how far the food glow sticks out past its tile
+FOOD_INSET = 3    # gap between the tile edge and the apple
+SHINE_OFFSET = 8  # where the shine dot sits on the apple
+HEAD_INSET = 1    # gap around the head square
+BODY_INSET = 2    # gap around each body square
+EYE_EDGE = 6      # how far the eyes sit from the front of the head
+EYE_NEAR = 7      # first eye, measured along the side of the head
+EYE_FAR = 15      # second eye, measured along the side of the head
+
 # Key -> (row step, col step). WASD and arrow keys, same as Display.java
 DIRECTION_KEYS = {
     pygame.K_w: (-1, 0), pygame.K_UP: (-1, 0),
@@ -55,7 +65,8 @@ class Display:
         # Clock limits how fast the game loop repeats
         self._clock = pygame.time.Clock()
         # Food glow: a see-through square, built once and reused every frame
-        self._food_glow = pygame.Surface((TILE + 6, TILE + 6), pygame.SRCALPHA)
+        self._food_glow = pygame.Surface((TILE + 2 * GLOW_PAD, TILE + 2 * GLOW_PAD),
+                                         pygame.SRCALPHA)
         pygame.draw.rect(self._food_glow, C_FOOD_GLOW, self._food_glow.get_rect(),
                          border_radius=6)
 
@@ -105,12 +116,13 @@ class Display:
         row, col = self._board.food_position
         x = col * TILE
         y = row * TILE
-        self._screen.blit(self._food_glow, (x - 3, y - 3))
+        self._screen.blit(self._food_glow, (x - GLOW_PAD, y - GLOW_PAD))
         # Apple body, shine dot, and stem
-        pygame.draw.rect(self._screen, C_FOOD, (x + 3, y + 3, TILE - 6, TILE - 6),
+        pygame.draw.rect(self._screen, C_FOOD, (x + FOOD_INSET, y + FOOD_INSET,
+                                              TILE - 2 * FOOD_INSET, TILE - 2 * FOOD_INSET),
                          border_radius=4)
-        pygame.draw.circle(self._screen, C_FOOD_SHINE, (x + 8, y + 8), 2)
-        pygame.draw.line(self._screen, C_STEM, (x + TILE // 2, y + 3),
+        pygame.draw.circle(self._screen, C_FOOD_SHINE, (x + SHINE_OFFSET, y + SHINE_OFFSET), 2)
+        pygame.draw.line(self._screen, C_STEM, (x + TILE // 2, y + FOOD_INSET),
                          (x + TILE // 2 + 2, y), 2)
 
     def _draw_snake(self):
@@ -122,7 +134,8 @@ class Display:
             x = col * TILE
             y = row * TILE
             if i == 0:
-                pygame.draw.rect(self._screen, C_HEAD, (x + 1, y + 1, TILE - 2, TILE - 2),
+                pygame.draw.rect(self._screen, C_HEAD, (x + HEAD_INSET, y + HEAD_INSET,
+                                              TILE - 2 * HEAD_INSET, TILE - 2 * HEAD_INSET),
                                  border_radius=4)
                 self._draw_eyes(x, y)
             else:
@@ -130,7 +143,8 @@ class Display:
                 t = i / len(body)
                 color = (0, max(int(200 * (1 - t * 0.65)), 50),
                          max(int(25 * (1 - t)), 10))
-                rect = (x + 2, y + 2, TILE - 4, TILE - 4)
+                rect = (x + BODY_INSET, y + BODY_INSET,
+                        TILE - 2 * BODY_INSET, TILE - 2 * BODY_INSET)
                 pygame.draw.rect(self._screen, color, rect, border_radius=3)
                 # width=1 draws only the outline
                 pygame.draw.rect(self._screen, C_OUTLINE, rect, width=1, border_radius=3)
@@ -139,12 +153,12 @@ class Display:
         """Draws two eyes on the head, facing the way the snake is moving."""
         d_row, d_col = self._board.snake_direction
         if d_col > 0:       # right
-            eyes = [(x + TILE - 6, y + 7), (x + TILE - 6, y + 15)]
+            eyes = [(x + TILE - EYE_EDGE, y + EYE_NEAR), (x + TILE - EYE_EDGE, y + EYE_FAR)]
         elif d_col < 0:     # left
-            eyes = [(x + 6, y + 7), (x + 6, y + 15)]
+            eyes = [(x + EYE_EDGE, y + EYE_NEAR), (x + EYE_EDGE, y + EYE_FAR)]
         elif d_row > 0:     # down
-            eyes = [(x + 7, y + TILE - 6), (x + 15, y + TILE - 6)]
+            eyes = [(x + EYE_NEAR, y + TILE - EYE_EDGE), (x + EYE_FAR, y + TILE - EYE_EDGE)]
         else:               # up
-            eyes = [(x + 7, y + 6), (x + 15, y + 6)]
+            eyes = [(x + EYE_NEAR, y + EYE_EDGE), (x + EYE_FAR, y + EYE_EDGE)]
         for center in eyes:
             pygame.draw.circle(self._screen, C_EYE, center, 2)
