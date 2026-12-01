@@ -4,6 +4,8 @@ The play area: board size, the snake, the food, and the game rules.
 Has no drawing or keyboard code, so it can change without touching Display.
 """
 
+MIN_SIZE = 3  # Smallest board that still has one cell inside the walls
+
 
 class GameBoard:
     """
@@ -17,12 +19,22 @@ class GameBoard:
         snake and food are built in main.py and passed in (dependency
         injection), so tests can hand in their own and GameBoard does not
         depend on how they are made.
+        Raises ValueError if the board is too small, the snake or food is
+        missing, or the snake does not fit on the board.
         """
+        if rows < MIN_SIZE or cols < MIN_SIZE:
+            raise ValueError(f"board must be at least {MIN_SIZE}x{MIN_SIZE}, "
+                             f"got {rows}x{cols}")
+        if snake is None or food is None:
+            raise ValueError("board needs a snake and a food")
         self._rows = rows
         self._cols = cols
         self._snake = snake
         self._food = food
         self._game_over = False
+        # Checked after the fields are set because _is_outside reads them
+        if any(self._is_outside(row, col) for row, col in snake.body):
+            raise ValueError("snake does not fit on the board")
 
     def step(self):
         """

@@ -6,11 +6,21 @@ Handles movement, growth, and direction changes.
 
 from collections import deque
 
+# The only steps a snake may take: up, down, left, right (one cell each)
+STEPS = {(-1, 0), (1, 0), (0, -1), (0, 1)}
+
 
 class Snake:
     """A snake on the game grid made of (row, col) segments."""
     def __init__(self, start_row, start_col):
-        """Creates a 3-segment snake at the given position, moving right."""
+        """
+        Creates a 3-segment snake at the given position, moving right.
+        Raises ValueError if the body would start off the grid.
+        """
+        # The tail starts 2 columns left of the head, so it needs that room
+        if start_row < 0 or start_col < 2:
+            raise ValueError(f"snake must start at row >= 0 and col >= 2, "
+                             f"got ({start_row}, {start_col})")
         # Start with 3 segments so the snake can be seen as the game starts.
         # deque: adding a head and removing the tail are both fast,
         # no matter how long the snake gets (a list shifts every item)
@@ -50,7 +60,11 @@ class Snake:
         """
         Sets the direction. Prevents reversing directly into the body.
         Called from GameBoard.steer() when a movement key is pressed.
+        Raises ValueError if the step is not one cell up, down, left or right.
         """
+        # (0, 0) would freeze the snake and (2, 0) would skip a cell
+        if (d_row, d_col) not in STEPS:
+            raise ValueError(f"not a valid direction: ({d_row}, {d_col})")
         # Ignore if trying to reverse. Compare with the last step taken, not
         # the last key, so two quick keys (up then left while going right)
         # cannot turn the snake back into itself before it moves.

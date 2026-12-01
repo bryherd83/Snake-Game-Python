@@ -113,7 +113,11 @@ class Display:
 
     def _draw_food(self):
         """Draws the food as a small apple with a glow, shine, and stem."""
-        row, col = self._board.food_position
+        position = self._board.food_position
+        # No food yet (no empty cell was found): nothing to draw
+        if position is None:
+            return
+        row, col = position
         x = col * TILE
         y = row * TILE
         self._screen.blit(self._food_glow, (x - GLOW_PAD, y - GLOW_PAD))

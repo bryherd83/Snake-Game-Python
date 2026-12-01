@@ -14,6 +14,17 @@ from snake_food import SnakeFood
 class SnakeTests(unittest.TestCase):
     """Tests for movement, growth, turning, and self-collision."""
 
+    def test_start_off_grid_raises(self):
+        """A snake whose tail would be at a negative column is rejected."""
+        with self.assertRaises(ValueError):
+            Snake(5, 1)
+
+    def test_bad_direction_raises(self):
+        """Only one-cell steps are allowed; (0, 0) would freeze the snake."""
+        snake = Snake(5, 5)
+        with self.assertRaises(ValueError):
+            snake.set_direction(0, 0)
+
     def test_move_keeps_length(self):
         """A plain move shifts the snake one cell right and keeps 3 segments."""
         snake = Snake(5, 5)
@@ -113,6 +124,26 @@ class GameBoardTests(unittest.TestCase):
         self.assertTrue(board.game_over)
         board.steer(-1, 0)
         self.assertEqual(snake.dir_row, 0)
+
+    def test_too_small_board_raises(self):
+        """A board under 3x3 has no room inside the walls and is rejected."""
+        snake = Snake(1, 2)
+        food = SnakeFood(10, 10)
+        with self.assertRaises(ValueError):
+            GameBoard(2, 10, snake, food)
+
+    def test_missing_snake_or_food_raises(self):
+        """The board cannot be built without both parts."""
+        snake = Snake(5, 5)
+        with self.assertRaises(ValueError):
+            GameBoard(10, 10, snake, None)
+
+    def test_snake_off_board_raises(self):
+        """A snake that starts past the board's edge is rejected."""
+        snake = Snake(5, 20)
+        food = SnakeFood(10, 10)
+        with self.assertRaises(ValueError):
+            GameBoard(10, 10, snake, food)
 
     def test_getters_report_snake_and_food(self):
         """The board's read-only getters match the snake and food it was given."""
